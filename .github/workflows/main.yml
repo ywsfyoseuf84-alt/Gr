@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ماين كرافت 3D - تطوير يوسف المالكي</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      color: #00ff66;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      background: #040d07;
+    }
+
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    #crosshair::before,
+    #crosshair::after {
+      content: "";
+      position: absolute;
+      background: #00ff66;
+      box-shadow: 0 0 8px #00ff66;
+    }
+
+    #crosshair::before {
+      top: 11px;
+      left: 0;
+      width: 24px;
+      height: 2px;
+    }
+
+    #crosshair::after {
+      top: 0;
+      left: 11px;
+      width: 2px;
+      height: 24px;
+    }
+
+    #hud {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.86);
+      border: 1px solid #00ff66;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #00ff66;
+      box-shadow: 0 0 14px rgba(0, 255, 102, 0.22);
+      pointer-events: none;
+    }
+
+    #hud strong {
+      color: #7dffb0;
+    }
+
+    .dev-credit {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(0, 255, 102, 0.35);
+      color: #7dffb0;
+      font-weight: bold;
+      font-size: 12px;
+    }
+
+    #hotbar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.9);
+      border: 1px solid #00ff66;
+      padding: 8px;
+      box-shadow: 0 0 16px rgba(0, 255, 102, 0.25);
+    }
+
+    .slot {
+      width: 58px;
+      height: 58px;
+      border: 1px solid rgba(0, 255, 102, 0.35);
+      background: #040c07;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .slot.active {
+      border: 2px solid #00ff66;
+      transform: translateY(-4px);
+      box-shadow: 0 0 10px rgba(0, 255, 102, 0.55);
+    }
+
+    .slot-swatch {
+      width: 26px;
+      height: 26px;
+      border: 1px solid rgba(0, 255, 102, 0.45);
+      margin-bottom: 3px;
+    }
+
+    .slot-name {
+      font-size: 10px;
+      color: #b8ffd4;
+      white-space: nowrap;
+    }
+
+    .slot-key {
+      position: absolute;
+      top: 2px;
+      left: 5px;
+      font-size: 10px;
+      color: #00ff66;
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .panel {
+      max-width: 540px;
+      width: 100%;
+      background: #030905;
+      border: 2px solid #00ff66;
+      padding: 24px;
+      box-shadow: 0 0 28px rgba(0, 255, 102, 0.25);
+    }
+
+    .panel h1 {
+      margin: 0 0 6px;
+      font-size: 25px;
+      color: #00ff66;
+    }
+
+    .panel-credit {
+      margin: 0 0 14px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #7dffb0;
+    }
+
+    .panel p {
+      margin: 0 0 16px;
+      color: #b8ffd4;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .controls-list {
+      text-align: right;
+      font-size: 13px;
+      line-height: 1.85;
+      color: #8cffba;
+      background: #000000;
+      border: 1px solid rgba(0, 255, 102, 0.35);
+      padding: 12px 16px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      background: #00ff66;
+      color: #000000;
+      border: none;
+      padding: 12px 26px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 4px;
+    }
+
+    .btn:hover {
+      background: #54ff99;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: #00ff66;
+      border: 1px solid #00ff66;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(0, 255, 102, 0.14);
+    }
+
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      display: none;
+    }
+
+    .touch-cluster {
+      position: absolute;
+      bottom: 88px;
+      pointer-events: auto;
+      display: grid;
+      gap: 6px;
+    }
+
+    #move-pad {
+      right: 16px;
+      grid-template-columns: repeat(3, 48px);
+    }
+
+    #action-pad {
+      left: 16px;
+      grid-template-columns: repeat(2, 58px);
+    }
+
+    .t-btn {
+      height: 48px;
+      background: rgba(0, 0, 0, 0.82);
+      border: 1px solid #00ff66;
+      color: #00ff66;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .t-btn:active {
+      background: #00ff66;
+      color: #000000;
+    }
+
+    #toast {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 25;
+      background: rgba(0, 0, 0, 0.85);
+      border: 1px solid #00ff66;
+      color: #7dffb0;
+      padding: 8px 12px;
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+  <div id="crosshair"></div>
+
+  <div id="hud">
+    <div><strong>الوضع:</strong> <span id="hud-mode">جاهز</span></div>
+    <div><strong>الموقع:</strong> <span id="hud-pos">0.0, 0.0, 0.0</span></div>
+    <div><strong>المكعب المحدد:</strong> <span id="hud-block">عشب</span></div>
+    <div><strong>عدد المكعبات:</strong> <span id="hud-count">0</span></div>
+    <div class="dev-credit">تطوير يوسف المالكي</div>
+  </div>
+
+  <div id="hotbar"></div>
+
+  <div id="touch-controls">
+    <div id="move-pad" class="touch-cluster">
+      <div></div>
+      <button class="t-btn" data-key="KeyW">أمام</button>
+      <div></div>
+      <button class="t-btn" data-key="KeyA">يمين</button>
+      <button class="t-btn" data-key="KeyS">خلف</button>
+      <button class="t-btn" data-key="KeyD">يسار</button>
+    </div>
+    <div id="action-pad" class="touch-cluster">
+      <button class="t-btn" id="btn-jump">قفز</button>
+      <button class="t-btn" id="btn-mine">كسر</button>
+      <button class="t-btn" id="btn-place">بناء</button>
+      <button class="t-btn" id="btn-reset">عالم جديد</button>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div class="panel">
+      <h1>ماين كرافت 3D</h1>
+      <div class="panel-credit">تطوير يوسف المالكي</div>
+      <p>عالم مكعبات ثلاثي الأبعاد يعمل مباشرة في المتصفح بدون أي مكتبات خارجية، مع تضاريس وأشجار وكسر وبناء وجاذبية.</p>
+      <div class="controls-list">
+        <div><strong>W A S D / الأسهم:</strong> التحرك</div>
+        <div><strong>Space:</strong> القفز</div>
+        <div><strong>الماوس أو السحب:</strong> تحريك الكاميرا والنظر</div>
+        <div><strong>كليك يسار:</strong> كسر المكعب | <strong>كليك يمين:</strong> بناء مكعب</div>
+        <div><strong>1 - 5 أو عجلة الماوس:</strong> اختيار نوع المكعب</div>
+        <div><strong>R:</strong> إعادة توليد عالم جديد</div>
+      </div>
+      <button class="btn" id="start-btn">بدء اللعب</button>
+      <button class="btn btn-secondary" id="toggle-touch-btn">أزرار اللمس: تلقائي</button>
+    </div>
+  </div>
+
+  <canvas id="game-canvas"></canvas>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const hudMode = document.getElementById("hud-mode");
+      const hudPos = document.getElementById("hud-pos");
+      const hudBlock = document.getElementById("hud-block");
+      const hudCount = document.getElementById("hud-count");
+      const toastEl = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 1600);
+      }
+
+      const BLOCK_TYPES = [
+        { id: "grass",  name: "عشب",   top: [58, 178, 86],  side: [76, 130, 62],  swatch: "#3ab256" },
+        { id: "dirt",   name: "تراب",  top: [134, 88, 52],  side: [112, 72, 42],  swatch: "#865834" },
+        { id: "stone",  name: "حجر",   top: [134, 142, 152], side: [106, 114, 124], swatch: "#868e98" },
+        { id: "wood",   name: "خشب",   top: [164, 112, 58], side: [126, 82, 40],  swatch: "#a4703a" },
+        { id: "leaves", name: "أوراق", top: [38, 134, 66],  side: [28, 108, 52],  swatch: "#268642" }
+      ];
+
+      let selectedBlockIndex = 0;
+
+      // 8 رؤوس للمكعب الوحدة (من 0 إلى 1)
+      const CUBE_VERTS = [
+        [0, 0, 0], // 0
+        [1, 0, 0], // 1
+        [1, 1, 0], // 2
+        [0, 1, 0], // 3
+        [0, 0, 1], // 4
+        [1, 0, 1], // 5
+        [1, 1, 1], // 6
+        [0, 1, 1]  // 7
+      ];
+
+      // 6 أوجه للمكعب مع اتجاه العمودي (nx, ny, nz) ومعامل الإضاءة
+      const CUBE_FACES = [
+        { verts: [4, 5, 6, 7], normal: [0, 0, 1],  shade: 0.92, isTop: false }, // أمامي +Z
+        { verts: [1, 0, 3, 2], normal: [0, 0, -1], shade: 0.78, isTop: false }, // خلفي -Z
+        { verts: [5, 1, 2, 6], normal: [1, 0, 0],  shade: 0.86, isTop: false }, // يمين +X
+        { verts: [0, 4, 7, 3], normal: [-1, 0, 0], shade: 0.82, isTop: false }, // يسار -X
+        { verts: [3, 7, 6, 2], normal: [0, 1, 0],  shade: 1.08, isTop: true },  // علوي +Y
+        { verts: [0, 1, 5, 4], normal: [0, -1, 0], shade: 0.62, isTop: false }  // سفلي -Y
+      ];
+
+      const worldBlocks = new Map();
+      let blockList = [];
+      let worldSeed = Math.random() * 1000;
+
+      function keyOf(x, y, z) {
+        return `${Math.round(x)},${Math.round(y)},${Math.round(z)}`;
+      }
+
+      function syncBlockList() {
+        blockList = Array.from(worldBlocks.values());
+        hudCount.textContent = String(blockList.length);
+      }
+
+      function addBlock(x, y, z, typeId) {
+        const rx = Math.round(x);
+        const ry = Math.round(y);
+        const rz = Math.round(z);
+        const k = keyOf(rx, ry, rz);
+        if (worldBlocks.has(k)) return false;
+        const typeObj = BLOCK_TYPES.find((b) => b.id === typeId) || BLOCK_TYPES[0];
+        worldBlocks.set(k, { x: rx, y: ry, z: rz, type: typeObj });
+        syncBlockList();
+        return true;
+      }
+
+      function removeBlockAt(x, y, z) {
+        const k = keyOf(x, y, z);
+        if (!worldBlocks.has(k)) return false;
+        worldBlocks.delete(k);
+        syncBlockList();
+        return true;
+      }
+
+      function hasBlock(x, y, z) {
+        return worldBlocks.has(keyOf(x, y, z));
+      }
+
+      function heightAt(x, z) {
+        const s = worldSeed;
+        const h1 = Math.sin((x + s) * 0.14) * Math.cos((z - s) * 0.14) * 2.2;
+        const h2 = Math.cos((x * 0.08 + z * 0.07) - s) * 1.6;
+        return Math.max(1, Math.floor(4 + h1 + h2));
+      }
+
+      function pseudoRandom(x, z) {
+        const n = Math.sin(x * 127.1 + z * 311.7 + worldSeed * 74.7) * 43758.5453123;
+        return n - Math.floor(n);
+      }
+
+      function spawnTree(x, groundY, z) {
+        const trunkH = 4;
+        for (let i = 1; i <= trunkH; i++) {
+          addBlock(x, groundY + i, z, "wood");
+        }
+        const topY = groundY + trunkH;
+        for (let dx = -2; dx <= 2; dx++) {
+          for (let dz = -2; dz <= 2; dz++) {
+            for (let dy = -1; dy <= 2; dy++) {
+              const dist = Math.abs(dx) + Math.abs(dz) + Math.max(0, dy);
+              if (dist <= 4 && !(dx === 0 && dz === 0 && dy < 1)) {
+                addBlock(x + dx, topY + dy, z + dz, "leaves");
+              }
+            }
+          }
+        }
+      }
+
+      const player = {
+        x: 0.5,
+        y: 8,
+        z: 0.5,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        yaw: 0,
+        pitch: -0.1,
+        radius: 0.34,
+        height: 1.72,
+        onGround: false
+      };
+
+      function collidesAt(px, py, pz) {
+        const minX = Math.floor(px - player.radius);
+        const maxX = Math.floor(px + player.radius);
+        const minY = Math.floor(py);
+        const maxY = Math.floor(py + player.height - 0.06);
+        const minZ = Math.floor(pz - player.radius);
+        const maxZ = Math.floor(pz + player.radius);
+
+        for (let x = minX; x <= maxX; x++) {
+          for (let y = minY; y <= maxY; y++) {
+            for (let z = minZ; z <= maxZ; z++) {
+              if (hasBlock(x, y, z)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function generateWorld() {
+        worldBlocks.clear();
+        worldSeed = Math.random() * 1000;
+
+        const half = 12;
+        for (let x = -half; x <= half; x++) {
+          for (let z = -half; z <= half; z++) {
+            const h = heightAt(x, z);
+            for (let y = 0; y <= h; y++) {
+              if (y < h - 1) {
+                addBlock(x, y, z, "stone");
+              } else if (y < h) {
+                addBlock(x, y, z, "dirt");
+              } else {
+                addBlock(x, y, z, "grass");
+              }
+            }
+          }
+        }
+
+        for (let x = -half + 3; x <= half - 3; x += 4) {
+          for (let z = -half + 3; z <= half - 3; z += 4) {
+            if (Math.abs(x) < 3 && Math.abs(z) < 3) continue;
+            if (pseudoRandom(x, z) > 0.62) {
+              spawnTree(x, heightAt(x, z), z);
+            }
+          }
+        }
+
+        const startH = heightAt(0, 0);
+        player.x = 0.5;
+        player.y = startH + 2.2;
+        player.z = 0.5;
+        player.vx = 0;
+        player.vy = 0;
+        player.vz = 0;
+        player.yaw = 0;
+        player.pitch = -0.1;
+        player.onGround = false;
+        syncBlockList();
+        showToast("تم توليد عالم جديد");
+      }
+
+      // شريط الأدوات السفلي
+      const hotbarEl = document.getElementById("hotbar");
+      const slotEls = [];
+
+      function selectBlock(idx) {
+        selectedBlockIndex = ((idx % BLOCK_TYPES.length) + BLOCK_TYPES.length) % BLOCK_TYPES.length;
+        slotEls.forEach((el, i) => {
+          el.classList.toggle("active", i === selectedBlockIndex);
+        });
+        hudBlock.textContent = BLOCK_TYPES[selectedBlockIndex].name;
+      }
+
+      BLOCK_TYPES.forEach((b, i) => {
+        const slot = document.createElement("div");
+        slot.className = "slot" + (i === 0 ? " active" : "");
+
+        const keyTag = document.createElement("span");
+        keyTag.className = "slot-key";
+        keyTag.textContent = String(i + 1);
+
+        const swatch = document.createElement("div");
+        swatch.className = "slot-swatch";
+        swatch.style.background = b.swatch;
+
+        const name = document.createElement("span");
+        name.className = "slot-name";
+        name.textContent = b.name;
+
+        slot.append(keyTag, swatch, name);
+        slot.addEventListener("click", () => selectBlock(i));
+        hotbarEl.appendChild(slot);
+        slotEls.push(slot);
+      });
+      selectBlock(0);
+
+      // تحويل نقطة عالمية إلى إحداثيات الكاميرا
+      function worldToCamera(wx, wy, wz, camX, camY, camZ, cosY, sinY, cosP, sinP) {
+        const dx = wx - camX;
+        const dy = wy - camY;
+        const dz = wz - camZ;
+
+        // دوران حول المحور Y (Yaw)
+        const rx = dx * cosY - dz * sinY;
+        const rz1 = dx * sinY + dz * cosY;
+
+        // دوران حول المحور X (Pitch)
+        const ry = dy * cosP - rz1 * sinP;
+        const rz = dy * sinP + rz1 * cosP;
+
+        return { x: rx, y: ry, z: rz };
+      }
+
+      function projectCameraPoint(p, fovPx, w, h) {
+        if (p.z <= 0.12) return null;
+        const invZ = fovPx / p.z;
+        return {
+          sx: w * 0.5 + p.x * invZ,
+          sy: h * 0.5 - p.y * invZ,
+          z: p.z
+        };
+      }
+
+      // تتبع الشعاع من منتصف الشاشة لاكتشاف المكعب والوجه المقابل
+      function getLookTarget() {
+        const cosY = Math.cos(player.yaw);
+        const sinY = Math.sin(player.yaw);
+        const cosP = Math.cos(player.pitch);
+        const sinP = Math.sin(player.pitch);
+
+        // متجه النظر للأمام
+        const dirX = sinY * cosP;
+        const dirY = -sinP;
+        const dirZ = cosY * cosP;
+
+        const eyeX = player.x;
+        const eyeY = player.y + player.height - 0.15;
+        const eyeZ = player.z;
+
+        const maxDist = 6.5;
+        const step = 0.08;
+        let prevX = Math.floor(eyeX);
+        let prevY = Math.floor(eyeY);
+        let prevZ = Math.floor(eyeZ);
+
+        for (let d = 0.2; d <= maxDist; d += step) {
+          const px = eyeX + dirX * d;
+          const py = eyeY + dirY * d;
+          const pz = eyeZ + dirZ * d;
+
+          const bx = Math.floor(px);
+          const by = Math.floor(py);
+          const bz = Math.floor(pz);
+
+          if (hasBlock(bx, by, bz)) {
+            return {
+              hit: { x: bx, y: by, z: bz },
+              place: { x: prevX, y: prevY, z: prevZ }
+            };
+          }
+
+          prevX = bx;
+          prevY = by;
+          prevZ = bz;
+        }
+
+        return null;
+      }
+
+      function mineBlock() {
+        const t = getLookTarget();
+        if (!t) return;
+        if (removeBlockAt(t.hit.x, t.hit.y, t.hit.z)) {
+          showToast("تم كسر المكعب");
+        }
+      }
+
+      function placeBlock() {
+        const t = getLookTarget();
+        if (!t) return;
+        const { x, y, z } = t.place;
+        if (y < 0 || y > 36 || hasBlock(x, y, z)) return;
+
+        // منع وضع مكعب فوق جسم اللاعب
+        const minX = Math.floor(player.x - player.radius);
+        const maxX = Math.floor(player.x + player.radius);
+        const minY = Math.floor(player.y);
+        const maxY = Math.floor(player.y + player.height - 0.05);
+        const minZ = Math.floor(player.z - player.radius);
+        const maxZ = Math.floor(player.z + player.radius);
+
+        if (x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ) {
+          return;
+        }
+
+        const chosen = BLOCK_TYPES[selectedBlockIndex];
+        if (addBlock(x, y, z, chosen.id)) {
+          showToast("تم بناء " + chosen.name);
+        }
+      }
+
+      // التحكم والإدخال
+      const keys = new Set();
+      const overlay = document.getElementById("overlay");
+      const startBtn = document.getElementById("start-btn");
+      const toggleTouchBtn = document.getElementById("toggle-touch-btn");
+      const touchControls = document.getElementById("touch-controls");
+
+      let touchModePref = "auto";
+      const isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+
+      function syncTouchUI() {
+        const show = touchModePref === "on" || (touchModePref === "auto" && isTouchDevice);
+        touchControls.style.display = show ? "block" : "none";
+        const labels = {
+          auto: "أزرار اللمس: تلقائي",
+          on: "أزرار اللمس: تشغيل",
+          off: "أزرار اللمس: إيقاف"
+        };
+        toggleTouchBtn.textContent = labels[touchModePref];
+      }
+      syncTouchUI();
+
+      toggleTouchBtn.addEventListener("click", () => {
+        if (touchModePref === "auto") touchModePref = "on";
+        else if (touchModePref === "on") touchModePref = "off";
+        else touchModePref = "auto";
+        syncTouchUI();
+      });
+
+      function startGame() {
+        overlay.style.display = "none";
+        hudMode.textContent = "نشط";
+        if (!isTouchDevice && canvas.requestPointerLock) {
+          try {
+            canvas.requestPointerLock();
+          } catch (_) {}
+        }
+      }
+
+      startBtn.addEventListener("click", startGame);
+
+      document.addEventListener("pointerlockchange", () => {
+        const locked = document.pointerLockElement === canvas;
+        if (!locked && !isTouchDevice) {
+          overlay.style.display = "flex";
+          hudMode.textContent = "متوقف مؤقتاً";
+        } else {
+          hudMode.textContent = "نشط";
+        }
+      });
+
+      document.addEventListener("mousemove", (e) => {
+        if (document.pointerLockElement !== canvas) return;
+        const sens = 0.0026;
+        player.yaw += e.movementX * sens;
+        player.pitch += e.movementY * sens;
+        const limit = Math.PI * 0.46;
+        player.pitch = Math.max(-limit, Math.min(limit, player.pitch));
+      });
+
+      let dragLook = false;
+      let prevPointerX = 0;
+      let prevPointerY = 0;
+
+      canvas.addEventListener("mousedown", (e) => {
+        if (overlay.style.display !== "none") return;
+
+        if (document.pointerLockElement === canvas) {
+          if (e.button === 0) mineBlock();
+          else if (e.button === 2) placeBlock();
+          return;
+        }
+
+        // احتياطي إذا لم يُفعّل PointerLock في بيئة معينة: سحب للنظر ونقر مزدوج/يمين للبناء والكسر
+        dragLook = true;
+        prevPointerX = e.clientX;
+        prevPointerY = e.clientY;
+        if (e.button === 2) {
+          placeBlock();
+        }
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!dragLook || document.pointerLockElement === canvas) return;
+        const dx = e.clientX - prevPointerX;
+        const dy = e.clientY - prevPointerY;
+        prevPointerX = e.clientX;
+        prevPointerY = e.clientY;
+        player.yaw += dx * 0.0055;
+        player.pitch += dy * 0.0055;
+        const limit = Math.PI * 0.46;
+        player.pitch = Math.max(-limit, Math.min(limit, player.pitch));
+      });
+
+      window.addEventListener("mouseup", (e) => {
+        if (dragLook && e.button === 0 && document.pointerLockElement !== canvas) {
+          // نقرة خفيفة بدون سحب كبير تكسر المكعب
+          mineBlock();
+        }
+        dragLook = false;
+      });
+
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      // تحكم اللمس للنظر
+      let lastTouchX = null;
+      let lastTouchY = null;
+
+      canvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          lastTouchX = e.touches[0].clientX;
+          lastTouchY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 1 && lastTouchX !== null && lastTouchY !== null) {
+          const dx = e.touches[0].clientX - lastTouchX;
+          const dy = e.touches[0].clientY - lastTouchY;
+          lastTouchX = e.touches[0].clientX;
+          lastTouchY = e.touches[0].clientY;
+          player.yaw += dx * 0.007;
+          player.pitch += dy * 0.007;
+          const limit = Math.PI * 0.46;
+          player.pitch = Math.max(-limit, Math.min(limit, player.pitch));
+        }
+      }, { passive: true });
+
+      window.addEventListener("wheel", (e) => {
+        if (e.deltaY > 0) selectBlock(selectedBlockIndex + 1);
+        else if (e.deltaY < 0) selectBlock(selectedBlockIndex - 1);
+      }, { passive: true });
+
+      window.addEventListener("keydown", (e) => {
+        keys.add(e.code);
+
+        if (e.code === "Space" && player.onGround) {
+          player.vy = 7.8;
+          player.onGround = false;
+        }
+
+        if (e.code === "KeyR") {
+          generateWorld();
+        }
+
+        if (e.code.startsWith("Digit")) {
+          const num = Number(e.code.replace("Digit", ""));
+          if (num >= 1 && num <= BLOCK_TYPES.length) {
+            selectBlock(num - 1);
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys.delete(e.code);
+      });
+
+      document.querySelectorAll("#move-pad .t-btn[data-key]").forEach((btn) => {
+        const code = btn.dataset.key;
+        btn.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          keys.add(code);
+        });
+        btn.addEventListener("touchend", (e) => {
+          e.preventDefault();
+          keys.delete(code);
+        });
+      });
+
+      document.getElementById("btn-jump").addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        if (player.onGround) {
+          player.vy = 7.8;
+          player.onGround = false;
+        }
+      });
+
+      document.getElementById("btn-mine").addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        mineBlock();
+      });
+
+      document.getElementById("btn-place").addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        placeBlock();
+      });
+
+      document.getElementById("btn-reset").addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        generateWorld();
+      });
+
+      // تحديث الفيزياء
+      const GRAVITY = 22.5;
+      const MOVE_SPEED = 5.5;
+
+      function update(dt) {
+        let forward = 0;
+        let right = 0;
+
+        if (keys.has("KeyW") || keys.has("ArrowUp")) forward += 1;
+        if (keys.has("KeyS") || keys.has("ArrowDown")) forward -= 1;
+        if (keys.has("KeyD") || keys.has("ArrowRight")) right += 1;
+        if (keys.has("KeyA") || keys.has("ArrowLeft")) right -= 1;
+
+        const fwdX = Math.sin(player.yaw);
+        const fwdZ = Math.cos(player.yaw);
+        const rightX = Math.cos(player.yaw);
+        const rightZ = -Math.sin(player.yaw);
+
+        let mx = fwdX * forward + rightX * right;
+        let mz = fwdZ * forward + rightZ * right;
+        const len = Math.hypot(mx, mz);
+        if (len > 0) {
+          mx /= len;
+          mz /= len;
+        }
+
+        player.vx = mx * MOVE_SPEED;
+        player.vz = mz * MOVE_SPEED;
+        player.vy -= GRAVITY * dt;
+
+        const nx = player.x + player.vx * dt;
+        if (!collidesAt(nx, player.y, player.z)) {
+          player.x = nx;
+        } else {
+          player.vx = 0;
+        }
+
+        const nz = player.z + player.vz * dt;
+        if (!collidesAt(player.x, player.y, nz)) {
+          player.z = nz;
+        } else {
+          player.vz = 0;
+        }
+
+        const ny = player.y + player.vy * dt;
+        if (!collidesAt(player.x, ny, player.z)) {
+          player.y = ny;
+          player.onGround = false;
+        } else {
+          if (player.vy < 0) player.onGround = true;
+          player.vy = 0;
+        }
+
+        if (player.y < -10) {
+          const h = heightAt(0, 0);
+          player.x = 0.5;
+          player.y = h + 2.5;
+          player.z = 0.5;
+          player.vy = 0;
+        }
+
+        hudPos.textContent = `${player.x.toFixed(1)}, ${player.y.toFixed(1)}, ${player.z.toFixed(1)}`;
+      }
+
+      // رسم المشهد ثلاثي الأبعاد
+      let width = 0;
+      let height = 0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function render() {
+        // خلفية متدرجة داكنة بالطابع الأسود والأخضر
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, "#020804");
+        sky.addColorStop(0.65, "#06140b");
+        sky.addColorStop(1, "#000000");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        const camX = player.x;
+        const camY = player.y + player.height - 0.15;
+        const camZ = player.z;
+
+        const cosY = Math.cos(player.yaw);
+        const sinY = Math.sin(player.yaw);
+        const cosP = Math.cos(player.pitch);
+        const sinP = Math.sin(player.pitch);
+        const fovPx = Math.min(width, height) * 0.78;
+
+        const target = getLookTarget();
+        const targetKey = target ? keyOf(target.hit.x, target.hit.y, target.hit.z) : null;
+
+        const facesToDraw = [];
+        const maxRenderDist = 20;
+
+        for (let i = 0; i < blockList.length; i++) {
+          const b = blockList[i];
+          const dx = b.x + 0.5 - camX;
+          const dy = b.y + 0.5 - camY;
+          const dz = b.z + 0.5 - camZ;
+          const distSq = dx * dx + dy * dy + dz * dz;
+          if (distSq > maxRenderDist * maxRenderDist) continue;
+
+          const isTargeted = keyOf(b.x, b.y, b.z) === targetKey;
+
+          for (let f = 0; f < CUBE_FACES.length; f++) {
+            const face = CUBE_FACES[f];
+            const n = face.normal;
+
+            // تخطي الوجه الداخلي المخفي بمكعب مجاور
+            if (hasBlock(b.x + n[0], b.y + n[1], b.z + n[2])) {
+              continue;
+            }
+
+            // اختبار مواجهة الوجه للكاميرا (Backface Culling)
+            const toCamX = camX - (b.x + 0.5 + n[0] * 0.5);
+            const toCamY = camY - (b.y + 0.5 + n[1] * 0.5);
+            const toCamZ = camZ - (b.z + 0.5 + n[2] * 0.5);
+            if (toCamX * n[0] + toCamY * n[1] + toCamZ * n[2] <= 0) {
+              continue;
+            }
+
+            const pts = [];
+            let avgZ = 0;
+            let allVisible = true;
+
+            for (let v = 0; v < 4; v++) {
+              const cv = CUBE_VERTS[face.verts[v]];
+              const camPt = worldToCamera(
+                b.x + cv[0],
+                b.y + cv[1],
+                b.z + cv[2],
+                camX,
+                camY,
+                camZ,
+                cosY,
+                sinY,
+                cosP,
+                sinP
+              );
+              const scr = projectCameraPoint(camPt, fovPx, width, height);
+              if (!scr) {
+                allVisible = false;
+                break;
+              }
+              pts.push(scr);
+              avgZ += scr.z;
+            }
+
+            if (!allVisible || pts.length < 4) continue;
+
+            // قص بسيط خارج حدود الشاشة
+            let outLeft = 0, outRight = 0, outTop = 0, outBottom = 0;
+            for (let k = 0; k < 4; k++) {
+              if (pts[k].sx < 0) outLeft++;
+              if (pts[k].sx > width) outRight++;
+              if (pts[k].sy < 0) outTop++;
+              if (pts[k].sy > height) outBottom++;
+            }
+            if (outLeft === 4 || outRight === 4 || outTop === 4 || outBottom === 4) {
+              continue;
+            }
+
+            facesToDraw.push({
+              pts,
+              avgZ: avgZ * 0.25,
+              baseRgb: face.isTop ? b.type.top : b.type.side,
+              shade: face.shade,
+              isTargeted
+            });
+          }
+        }
+
+        // ترتيب الأوجه من الأبعد إلى الأقرب (Painter's Algorithm)
+        facesToDraw.sort((a, b) => b.avgZ - a.avgZ);
+
+        for (let i = 0; i < facesToDraw.length; i++) {
+          const item = facesToDraw[i];
+          const fogFactor = Math.max(0.18, 1 - item.avgZ / (maxRenderDist * 1.15));
+          const lightMult = item.shade * fogFactor;
+
+          const r = Math.min(255, Math.max(0, Math.round(item.baseRgb[0] * lightMult)));
+          const g = Math.min(255, Math.max(0, Math.round(item.baseRgb[1] * lightMult)));
+          const bl = Math.min(255, Math.max(0, Math.round(item.baseRgb[2] * lightMult)));
+
+          ctx.beginPath();
+          ctx.moveTo(item.pts[0].sx, item.pts[0].sy);
+          ctx.lineTo(item.pts[1].sx, item.pts[1].sy);
+          ctx.lineTo(item.pts[2].sx, item.pts[2].sy);
+          ctx.lineTo(item.pts[3].sx, item.pts[3].sy);
+          ctx.closePath();
+
+          ctx.fillStyle = `rgb(${r},${g},${bl})`;
+          ctx.fill();
+
+          if (item.isTargeted) {
+            ctx.strokeStyle = "#00ff66";
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+          } else if (item.avgZ < 14) {
+            ctx.strokeStyle = "rgba(0, 255, 102, 0.14)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      let lastNow = performance.now();
+      function loop(now) {
+        requestAnimationFrame(loop);
+        const dt = Math.min((now - lastNow) / 1000, 0.05);
+        lastNow = now;
+        update(dt);
+        render();
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      generateWorld();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
